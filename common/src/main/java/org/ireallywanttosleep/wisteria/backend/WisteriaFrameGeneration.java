@@ -61,7 +61,7 @@ public final class WisteriaFrameGeneration {
                             .id(NGX_ID)
                             .displayName(Component.literal("NVNGX"))
                             .group(FrameGenerationGroups.DLSS_FG)
-                            .priority(200)
+                            .priority(100)
                             .executionModel(FrameGenerationExecutionModel.APPLICATION_MANAGED_ASYNC)
                             // Driving raw NVNGX underneath the Streamline interposer is
                             // untested, so the negotiator keeps the two apart.
@@ -76,7 +76,7 @@ public final class WisteriaFrameGeneration {
                             .id(STREAMLINE_ID)
                             .displayName(Component.literal("Streamline"))
                             .group(FrameGenerationGroups.DLSS_FG)
-                            .priority(100)
+                            .priority(200)
                             .executionModel(FrameGenerationExecutionModel.EXTERNAL_INTERPOSER)
                             .requirement(Requirement.nothing().isTrue(
                                     () -> Streamline.isSupportedPlatform()

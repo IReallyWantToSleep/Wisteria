@@ -1,6 +1,6 @@
 {
-  "wisteria.screen.config.special.dlss_fg.backend.name": "DLSS-FG Frame Generation Backend",
-  "wisteria.screen.config.special.dlss_fg.backend.tooltip": "Select the DLSS-FG backend. Auto follows the registered backend priority. Streamline is Windows-only. Changing this option requires a game restart.",
+  "wisteria.screen.config.special.dlss_fg.backend.name": "NVIDIA DLSS Frame Generation Backend",
+  "wisteria.screen.config.special.dlss_fg.backend.tooltip": "Select the backend used by NVIDIA DLSS Frame Generation.\nStreamline is the solution used by most games. It uses the Streamline SDK provided by NVIDIA and offers better frame pacing and lower latency, but only supports Windows.\nNVNGX is the backend provided by this mod. It does not perform as well as the Streamline backend, but supports both Windows and Linux.\nChanging this option requires a game restart.",
   "wisteria.screen.config.special.dlss_fg.backend.auto": "Auto",
   "wisteria.screen.config.special.dlss_fg.backend.streamline": "Streamline",
   "wisteria.screen.config.special.dlss_fg.backend.ngx": "NVNGX"

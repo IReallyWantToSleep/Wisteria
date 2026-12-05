@@ -1,6 +1,6 @@
 {
-  "wisteria.screen.config.special.dlss_fg.backend.name": "DLSS-FG 影格生成後端",
-  "wisteria.screen.config.special.dlss_fg.backend.tooltip": "選擇 DLSS-FG 使用的影格生成後端。自動模式遵循已註冊後端的優先順序。Streamline 僅支援 Windows。變更此選項後需要重新啟動遊戲。",
+  "wisteria.screen.config.special.dlss_fg.backend.name": "NVIDIA DLSS Frame Generation 後端",
+  "wisteria.screen.config.special.dlss_fg.backend.tooltip": "選擇 NVIDIA DLSS Frame Generation 使用的後端。\nStreamline 是大多數遊戲使用的方案，它使用 NVIDIA 提供的 Streamline SDK，擁有更好的影格排序與更低的延遲，但僅支援 Windows。\nNVNGX 是模組提供的後端，表現不如 Streamline 後端，但支援 Windows 與 Linux。\n變更此選項後需要重新啟動遊戲。",
   "wisteria.screen.config.special.dlss_fg.backend.auto": "自動",
   "wisteria.screen.config.special.dlss_fg.backend.streamline": "Streamline",
   "wisteria.screen.config.special.dlss_fg.backend.ngx": "NVNGX"
