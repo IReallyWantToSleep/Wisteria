@@ -6,6 +6,14 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package org.ireallywanttosleep.wisteria.backend;
@@ -20,11 +28,7 @@ import io.homo.superresolution.common.framegeneration.FrameGenerationMode;
 import io.homo.superresolution.common.lowlatency.nv.NVIDIAReflexMode;
 import io.homo.superresolution.common.presentation.capture.FrameResources;
 
-/**
- * Streamline (sl.dlss_g) backend, Windows-only. Wraps
- * {@link StreamlineFrameGenerationAdapter}; the Streamline interposer produces and
- * presents the interpolated frames itself.
- */
+
 public final class StreamlineFrameGenerationBackend implements FrameGenerationProvider {
 
     @Override
@@ -54,16 +58,11 @@ public final class StreamlineFrameGenerationBackend implements FrameGenerationPr
 
     @Override
     public int presentationManagedGeneratedFrameCount(FrameGenerationMode mode) {
-        // The Streamline swapchain interposer presents the generated frames.
         return 0;
     }
 
     @Override
     public boolean isDependenciesSatisfied() {
-        // Streamline DLSS-G requires Reflex to drive its present pacing. The pairing with
-        // the Streamline Reflex backend is the negotiator's job (see the lowLatencyBinding
-        // in WisteriaFrameGeneration); what is left to check here is that Reflex is not
-        // switched off in the configuration.
         return LowLatencyGroups.NV_REFLEX.getId().equals(SuperResolutionConfig.getLowLatencyMode())
                 && SuperResolutionConfig.getNVIDIAReflexMode() != NVIDIAReflexMode.OFF;
     }

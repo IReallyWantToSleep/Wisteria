@@ -1,3 +1,21 @@
+/*
+ * Super Resolution
+ * Copyright (c) 2026. 187J3X1-114514
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package org.ireallywanttosleep.wisteria.backend;
 
 import io.homo.superresolution.api.SuperResolutionAPI;
@@ -12,15 +30,8 @@ import io.homo.superresolution.core.streamline.Streamline;
 import net.minecraft.network.chat.Component;
 import org.ireallywanttosleep.wisteria.Wisteria;
 
-/**
- * Registers Wisteria's Reflex backend with Super Resolution.
- * <p>
- * SR already ships a Reflex backend on top of VK_NV_low_latency2 at priority 100. This one
- * drives Reflex through Streamline's sl.reflex / sl.pcl plugins instead and takes priority,
- * because it is the only variant the Streamline DLSS-G interposer can see markers from.
- */
+
 public final class WisteriaLowLatency {
-    /** Reflex through the Streamline interposer, the pacing source Streamline DLSS-G needs. */
     public static final String REFLEX_STREAMLINE_ID = "wisteria:reflex_streamline";
 
     private WisteriaLowLatency() {

@@ -6,6 +6,14 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package org.ireallywanttosleep.wisteria.backend;
@@ -18,13 +26,6 @@ import io.homo.superresolution.core.streamline.Streamline;
 import io.homo.superresolution.core.streamline.StreamlineSession;
 import io.homo.superresolution.core.streamline.StreamlineTypes;
 
-/**
- * NVIDIA Reflex driven through Streamline's sl.reflex / sl.pcl plugins, Windows-only.
- * <p>
- * This is the backend {@link StreamlineFrameGenerationBackend} depends on: DLSS-G paces its
- * presents off Reflex, and the interposer only sees the markers when they go through
- * Streamline rather than VK_NV_low_latency2. The negotiator enforces that pairing.
- */
 public final class StreamlineReflexProvider implements LowLatencyProvider {
     private static final int PACING_WARMUP_FRAMES = 3;
 

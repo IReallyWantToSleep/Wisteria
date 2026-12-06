@@ -1,3 +1,21 @@
+/*
+ * Super Resolution
+ * Copyright (c) 2026. 187J3X1-114514
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package org.ireallywanttosleep.wisteria;
 
 import io.homo.superresolution.api.StreamlineDistribution;
@@ -29,22 +47,16 @@ public final class Wisteria {
     private Wisteria() {
     }
 
-    /**
-     * Called once from each loader's client entry point. Registration must happen before
-     * SR initializes frame generation, which it does after the graphics backend comes up.
-     * The game directory comes from the loader because the shared module has no loader API;
-     * it is where the Streamline runtime gets unpacked.
-     */
     public static synchronized void init(Path gameDirectory) {
         if (initialized) {
             return;
         }
         initialized = true;
-        LOGGER.info("Wisteria initializing");
-        // Extraction itself is deferred: SR only asks for the directory if it decides to
-        // load Streamline, so builds without the SDK never touch the disk.
-        StreamlineDistribution.provide(() ->
-                StreamlineNativeExtractor.extract(SuperResolutionConstants.NATIVE_LIBRARIES_DIR.getPath()));
+        StreamlineDistribution.provide(
+                () -> StreamlineNativeExtractor.extract(
+                        SuperResolutionConstants.NATIVE_LIBRARIES_DIR.getPath()
+                )
+        );
         WisteriaFrameGeneration.register();
         WisteriaLowLatency.register();
     }

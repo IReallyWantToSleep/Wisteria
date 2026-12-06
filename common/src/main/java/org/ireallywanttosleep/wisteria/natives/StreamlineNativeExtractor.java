@@ -1,3 +1,21 @@
+/*
+ * Super Resolution
+ * Copyright (c) 2026. 187J3X1-114514
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package org.ireallywanttosleep.wisteria.natives;
 
 import org.ireallywanttosleep.wisteria.Wisteria;
@@ -11,25 +29,12 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Unpacks the NVIDIA Streamline runtime from the mod jar onto disk, where Super Resolution
- * can hand the directory to the interposer.
- * <p>
- * This only writes files; loading is Super Resolution's job, and it happens later, from
- * the render thread, once SR has decided it actually wants Streamline.
- */
 public final class StreamlineNativeExtractor {
     private static final String RESOURCE_ROOT = "/streamline/";
 
     private StreamlineNativeExtractor() {
     }
 
-    /**
-     * Writes the Streamline DLLs into {@code targetDirectory}, skipping any whose size
-     * already matches, and returns that directory. Returns {@code null} when the jar was
-     * built without a Streamline SDK or extraction failed, which leaves Super Resolution
-     * on its non-Streamline backends.
-     */
     public static Path extract(Path targetDirectory) {
         List<Entry> entries = readIndex();
         if (entries.isEmpty()) {

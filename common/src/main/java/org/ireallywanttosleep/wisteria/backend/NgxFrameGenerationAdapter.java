@@ -6,6 +6,14 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package org.ireallywanttosleep.wisteria.backend;
@@ -16,6 +24,7 @@ import io.homo.superresolution.api.registry.framegeneration.FrameGenerationDispa
 import io.homo.superresolution.api.registry.framegeneration.FrameGenerationProviderOutput;
 import io.homo.superresolution.common.framegeneration.constants.FrameGenerationConstants;
 import io.homo.superresolution.common.presentation.capture.FrameResources;
+import io.homo.superresolution.common.presentation.vulkan.AsyncFramePresenter;
 import io.homo.superresolution.core.graphics.impl.texture.TextureDescription;
 import io.homo.superresolution.core.graphics.impl.texture.TextureType;
 import io.homo.superresolution.core.graphics.impl.texture.TextureUsages;
@@ -46,19 +55,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static org.lwjgl.vulkan.VK10.*;
 
-/**
- * Raw NVNGX DLSS-G implementation for the application-managed async provider contract.
- * All NGX feature/session, output-slot, layout, and lease state is FG-thread-affine.
- */
 public final class NgxFrameGenerationAdapter {
     private static final int MIN_WIDTH_OR_HEIGHT = 128;
     private static final int MIN_OUTPUT_SLOT_COUNT = 2;
-    // Mirrors AsyncFramePresenter.PRESENTATION_QUEUE_CAPACITY, which is not public.
-    private static final int PRESENTATION_QUEUE_CAPACITY = 6;
+    private static final int PRESENTATION_QUEUE_CAPACITY = AsyncFramePresenter.PRESENTATION_QUEUE_CAPACITY;
     private static final int MAX_GENERATED_FRAMES = 5;
     private static final Set<String> REPORTED_FAILURES = ConcurrentHashMap.newKeySet();
 
-    // Read without the class monitor by isAvailable()/supportedGeneratedFrameCount().
     private static volatile boolean supportQueried;
     private static volatile int maxGeneratedFrameCount;
     private static NgxParameters ngxParameters;
@@ -72,34 +75,24 @@ public final class NgxFrameGenerationAdapter {
     private static FloatBuffer clipToLensClip;
     private static FloatBuffer clipToPrevClip;
     private static FloatBuffer prevClipToClip;
-    private static Thread fgThread;
     private static boolean historyInvalid;
 
     private NgxFrameGenerationAdapter() {
     }
 
-    /** Thread-agnostic setup only; NGX session resources are created by dispatchAsync. */
     public static synchronized void initialize() {
         supportQueried = false;
         maxGeneratedFrameCount = 0;
         historyInvalid = false;
-        fgThread = null;
         REPORTED_FAILURES.clear();
     }
 
-    /**
-     * Terminal thread-affine teardown, invoked by the shared presenter after every output
-     * lease has drained and its FG submission completion has been awaited.
-     */
     public static synchronized void shutdownOnFrameGenerationThread() {
-        requireFgThread();
         releaseFeature(true);
         freeMatrixBuffers();
         historyInvalid = false;
-        fgThread = null;
     }
 
-    /** Thread-agnostic post-FG teardown; it must not touch NGX session/output resources. */
     public static synchronized void shutdown() {
         if (ngxFeature != null || ngxParameters != null || !outputSlots.isEmpty()) {
             throw new IllegalStateException(
@@ -112,14 +105,6 @@ public final class NgxFrameGenerationAdapter {
         REPORTED_FAILURES.clear();
     }
 
-    /**
-     * Deliberately not {@code synchronized}. The render thread reaches this on every queued
-     * frame through {@code FrameGeneration.plannedGeneratedFrameCount()}, while the FG
-     * thread holds this class's monitor for the whole of {@link #dispatchAsync} - and, when
-     * a session is created, across a blocking queue wait. Taking the monitor here would put
-     * the render thread back behind dispatch, which is the coupling application-managed
-     * dispatch exists to remove. Both fields are volatile; only the one-time query locks.
-     */
     public static boolean isAvailable() {
         if (!supportQueried) {
             refreshSupport();
@@ -127,7 +112,6 @@ public final class NgxFrameGenerationAdapter {
         return maxGeneratedFrameCount > 0;
     }
 
-    /** Lock-free for the same reason as {@link #isAvailable()}. */
     public static int supportedGeneratedFrameCount() {
         if (!supportQueried) {
             refreshSupport();
@@ -139,15 +123,9 @@ public final class NgxFrameGenerationAdapter {
         return MIN_WIDTH_OR_HEIGHT;
     }
 
-    /**
-     * Records one complete NGX dispatch into the worker-owned FG command buffers. Failed
-     * results intentionally contain neither an output nor a lease, so the worker can use
-     * its single Real-only fallback path.
-     */
     public static synchronized FrameGenerationDispatchResult dispatchAsync(
             FrameGenerationDispatchInput request
     ) {
-        requireFgThread();
         try {
             if (!isAvailable()) {
                 return FrameGenerationDispatchResult.failed("NGX DLSS-G is unavailable");
@@ -201,13 +179,6 @@ public final class NgxFrameGenerationAdapter {
                         resetHistory
                 );
 
-                // One command buffer per generated frame. The worker submits them
-                // separately in index order, so generated frame k's present semaphore
-                // signals when its own evaluation retires instead of waiting for the whole
-                // batch - what the DLSS-FG programming guide asks for when it says the
-                // first generated frame must not wait for the later ones. The shared
-                // transitions above stay in request.commandBuffer(), which is index 0 and
-                // therefore submitted first.
                 for (int frameIndex = 1; frameIndex <= generatedFrameCount; frameIndex++) {
                     optEvalParams.multiFrameCount = generatedFrameCount;
                     optEvalParams.multiFrameIndex = frameIndex;
@@ -264,7 +235,6 @@ public final class NgxFrameGenerationAdapter {
     }
 
     public static synchronized void disable() {
-        // Keep the session resident. The next enabled dispatch receives a fresh snapshot.
     }
 
     private static String inputFailureReason(
@@ -477,10 +447,6 @@ public final class NgxFrameGenerationAdapter {
         );
         if (!desired.equals(outputKey)) {
             if (hasLeasedSlots()) {
-                // Batches queued at the old size or multiplier are still presenting from
-                // these textures. Reporting no slot lets the worker take its Real-only
-                // path for a frame or two until they drain, which is cheaper and quieter
-                // than throwing out of dispatch.
                 return null;
             }
             int slotCount = outputSlotCount(generatedFrameCount);
@@ -519,17 +485,6 @@ public final class NgxFrameGenerationAdapter {
         return null;
     }
 
-    /**
-     * Slots are sized per multiplier rather than for the worst case: allocating
-     * {@link #MAX_GENERATED_FRAMES} outputs per slot would leave most of them untouched at
-     * 2x or 3x, which is where the setting usually sits.
-     * <p>
-     * The count mirrors how many batches the presenter can have outstanding: its presentation
-     * queue holds {@code SCHEDULER_PRESENT_QUEUE_CAPACITY} frames, so that many batches of
-     * {@code generatedFrameCount + 1} can be queued, plus the one the present thread is
-     * draining. That constant is not public API - if Super Resolution grows the queue this
-     * only under-provisions, which costs a Real-only frame rather than correctness.
-     */
     private static int outputSlotCount(int generatedFrameCount) {
         return Math.max(
                 MIN_OUTPUT_SLOT_COUNT,
@@ -809,15 +764,6 @@ public final class NgxFrameGenerationAdapter {
         buffer.flip();
     }
 
-    private static void requireFgThread() {
-        Thread current = Thread.currentThread();
-        if (fgThread == null) {
-            fgThread = current;
-        } else if (fgThread != current) {
-            throw new IllegalStateException("NGX feature/session access must stay on the FG thread");
-        }
-    }
-
     private static void requireNgxSuccess(String operation, int result) {
         if (!NgxConstants.succeeded(result)) {
             throw new IllegalStateException(operation + " failed. NGX result: " + result);
@@ -930,7 +876,6 @@ public final class NgxFrameGenerationAdapter {
         @Override
         public void abort() {
             synchronized (NgxFrameGenerationAdapter.class) {
-                requireFgThread();
                 if (!released) {
                     restoreLayouts(initialLayouts);
                     released = true;
@@ -942,7 +887,6 @@ public final class NgxFrameGenerationAdapter {
         @Override
         public void release() {
             synchronized (NgxFrameGenerationAdapter.class) {
-                requireFgThread();
                 if (!released) {
                     released = true;
                     slot.leased = false;

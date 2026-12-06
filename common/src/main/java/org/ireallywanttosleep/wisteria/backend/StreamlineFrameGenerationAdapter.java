@@ -6,6 +6,14 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package org.ireallywanttosleep.wisteria.backend;
@@ -43,7 +51,7 @@ final class StreamlineFrameGenerationAdapter {
     private static boolean supportQueried;
     private static int maxGeneratedFrameCount;
     private static int minimumWidthOrHeight;
-    private static StreamlineSession observedSession;
+    private static StreamlineSession streamlineSession;
 
     private StreamlineFrameGenerationAdapter() {
     }
@@ -53,7 +61,7 @@ final class StreamlineFrameGenerationAdapter {
         supportQueried = false;
         maxGeneratedFrameCount = 0;
         minimumWidthOrHeight = 0;
-        observedSession = null;
+        streamlineSession = null;
         REPORTED_FAILURES.clear();
         refreshSupport();
     }
@@ -64,7 +72,7 @@ final class StreamlineFrameGenerationAdapter {
         supportQueried = false;
         maxGeneratedFrameCount = 0;
         minimumWidthOrHeight = 0;
-        observedSession = null;
+        streamlineSession = null;
         REPORTED_FAILURES.clear();
     }
 
@@ -110,7 +118,8 @@ final class StreamlineFrameGenerationAdapter {
                 || token == null
                 || token.nativeHandle == 0L
                 || token.frameIndex != frameResources.logicalFrameIndex()
-                || hudlessColor.getWidth() != colorWidth
+                // When fullscreen mode is Borderless, Minecraft will increase the window width by 1px
+                || !(hudlessColor.getWidth() == colorWidth || hudlessColor.getWidth() == colorWidth - 1)
                 || hudlessColor.getHeight() != colorHeight
                 || depth.getWidth() != motionVectors.getWidth()
                 || depth.getHeight() != motionVectors.getHeight()
@@ -301,20 +310,20 @@ final class StreamlineFrameGenerationAdapter {
 
     private static synchronized StreamlineSession sessionOrNull() {
         if (!Streamline.isInitialized()) {
-            observedSession = null;
+            streamlineSession = null;
             lastAppliedOptions = null;
             supportQueried = false;
             return null;
         }
         StreamlineSession session = Streamline.session();
         if (session == null || session.isClosed()) {
-            observedSession = null;
+            streamlineSession = null;
             lastAppliedOptions = null;
             supportQueried = false;
             return null;
         }
-        if (observedSession != session) {
-            observedSession = session;
+        if (streamlineSession != session) {
+            streamlineSession = session;
             lastAppliedOptions = null;
             supportQueried = false;
         }
