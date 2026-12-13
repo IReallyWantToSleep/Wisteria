@@ -15,3 +15,7 @@ common/src/main/resources/streamline/
 
 # Streamline SDK as unpacked by the CI workflows.
 streamline/
+
+# Streamline SDK downloaded from GitHub Releases.
+thirdparty/streamline_sdk/
+thirdparty/.streamline-extract-*/
